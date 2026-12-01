@@ -1,4 +1,11 @@
 ## Analisis
+**Kelompok:** PaperRex
+
+| Nama | NIM | Kontribusi |
+|---|---|---|
+| Habhindra Dzaky Alghifary | 103072400095 | Setup Infrastruktur & Load Tester |
+| Rizqullah Izzul Ibad Gheaz | 103072400033 | Eksekusi Skenario Uji & Pengumpulan Bukti |
+| Efran Gustine Yulianto | 103072400046 | Penulisan Analisis, Jurnal & Finalisasi Repo |
 
 ### 1. Bukti Distribusi Beban (Load Test Horizontal)
 Berdasarkan hasil pengujian `load_test.py` (300 request, concurrency 30) melalui Nginx (`http://localhost:8080/`):
