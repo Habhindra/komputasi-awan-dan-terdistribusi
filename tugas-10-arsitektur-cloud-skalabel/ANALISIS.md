@@ -1,5 +1,4 @@
 ## Analisis
-**Kelompok:** PaperRex
 
 | Nama | NIM | Kontribusi |
 |---|---|---|
