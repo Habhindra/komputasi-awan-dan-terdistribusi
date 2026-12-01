@@ -1,0 +1,22 @@
+version: "3.8"
+
+services:
+  app1:
+    build: ./app
+    environment:
+      - INSTANCE_ID=app1_large
+      - PORT=8000
+    deploy:
+      resources:
+        limits:
+          cpus: "2.0"
+          memory: 1G
+
+  nginx:
+    image: nginx:alpine
+    ports:
+      - "8080:80"
+    volumes:
+      - ./nginx/nginx.vertical.conf:/etc/nginx/nginx.conf:ro
+    depends_on:
+      - app1
