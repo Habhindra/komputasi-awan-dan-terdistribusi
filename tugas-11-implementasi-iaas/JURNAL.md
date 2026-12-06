@@ -1,7 +1,7 @@
 # Jurnal Proses — Tugas 11
 
 ## Pemilihan skenario otomasi
-- Skenario dipilih & alasan: ...
+- Skenario dipilih & alasan: Skenario yang di pilih Skenario 2.Log rotation & cleanup. karena mengatasi masalah klasik di server Linux kustomyang kehabisan disk space karena log membengkak.
 
 ## Kendala saat build/run
 - ...
