@@ -6,6 +6,8 @@
 #   2. Log rotation & cleanup
 #   3. Health check periodik
 #
+# Skenario yang di pilih : Skeaario 2. Log rotation & cleanup
+#
 # Skeleton ini memberi kerangka umum. Isi TODO sesuai skenario pilihan kelompok.
 
 set -euo pipefail
@@ -41,7 +43,51 @@ log "Provisioning dimulai - simulasi VM baru menyala"
 #     sleep 30
 #   done
 
-log "TODO: implementasikan skenario otomasi yang dipilih kelompok"
+APP_LOG_DIR="/var/log/aplikasi"
+ARCHIVE_DIR="/var/log/aplikasi/archive"
+AUTOMATION_LOG="/var/log/automation/log-rotate.log"
+
+log "Mempersiapkan struktur direktori log aplikasi dan arsip..."
+mkdir -p "$APP_LOG_DIR" "$ARCHIVE_DIR" "$(dirname "$AUTOMATION_LOG")"
+
+log "Membuat dummy file log untuk pengujian rotasi..."
+echo "[INFO] Application active log entry" > "$APP_LOG_DIR/app-current.log"
+echo "[INFO] Old log entry 1" > "$APP_LOG_DIR/app-20261201.log"
+echo "[INFO] Old log entry 2" > "$APP_LOG_DIR/system-20261201.log"
+touch -d "10 minutes ago" "$APP_LOG_DIR/app-20261201.log" "$APP_LOG_DIR/system-20261201.log"
+
+log "Membuat script eksekutor Log Rotation (/usr/local/bin/run-log-rotate.sh)..."
+cat << 'EOF' > /usr/local/bin/run-log-rotate.sh
+#!/bin/bash
+set -euo pipefail
+
+APP_LOG_DIR="/var/log/aplikasi"
+ARCHIVE_DIR="/var/log/aplikasi/archive"
+AUTOMATION_LOG="/var/log/automation/log-rotate.log"
+TIMESTAMP=$(date +'%Y%m%d_%H%M%S')
+
+FOUND_LOGS=$(find "$APP_LOG_DIR" -maxdepth 1 -type f -name "*.log" -mmin +5)
+
+if [ -n "$FOUND_LOGS" ]; then
+    ARCHIVE_FILE="${ARCHIVE_DIR}/log_archive_${TIMESTAMP}.tar.gz"
+    tar -czf "$ARCHIVE_FILE" -C "$APP_LOG_DIR" $(echo "$FOUND_LOGS" | xargs -n1 basename)
+    echo "$FOUND_LOGS" | xargs rm -f
+    echo "[$(date '+%Y-%m-%d %H:%M:%S')] SUCCESS: Log tua diarsip ke $ARCHIVE_FILE dan dibersihkan dari $APP_LOG_DIR" >> "$AUTOMATION_LOG"
+else
+    echo "[$(date '+%Y-%m-%d %H:%M:%S')] INFO: Tidak ada file log yang memenuhi kriteria rotasi." >> "$AUTOMATION_LOG"
+fi
+EOF
+
+chmod +x /usr/local/bin/run-log-rotate.sh
+
+log "Mengonfigurasi Cron Job untuk menjalankan Log Rotation otomatis tiap 1 menit..."
+echo "* * * * * root /usr/local/bin/run-log-rotate.sh" > /etc/cron.d/log-rotate-cron
+chmod 0644 /etc/cron.d/log-rotate-cron
+
+log "Menjalankan eksekusi Log Rotation pertama kali..."
+/usr/local/bin/run-log-rotate.sh
+
+log "TODO: Log rotation & cleanup skenario  selesai"
 
 log "Provisioning selesai"
 
