@@ -1,0 +1,2 @@
+[2026-12-08 19:08:05] SUCCESS: Log tua diarsip ke /var/log/aplikasi/archive/log_archive_20261208_190805.tar.gz dan dibersihkan dari /var/log/aplikasi
+[2026-12-08 19:09:01] INFO: Tidak ada file log yang memenuhi kriteria rotasi.
