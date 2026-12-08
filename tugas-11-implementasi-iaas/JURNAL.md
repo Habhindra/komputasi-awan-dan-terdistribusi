@@ -1,18 +1,27 @@
-# Jurnal Proses — Tugas 11
+# Jurnal Proses — Tugas 11 Implementasi IAAS
 
 ## Pemilihan skenario otomasi
-- Skenario dipilih & alasan: Skenario yang di pilih Skenario 2.Log rotation & cleanup. karena mengatasi masalah klasik di server Linux kustomyang kehabisan disk space karena log membengkak.
+- Skenario dipilih & alasan: Skenario yang dipilih adalah **Skenario 2: Log rotation & cleanup**. Skenario ini dipilih karena file log di server Linux kustom dapat terus bertambah dan menghabiskan ruang penyimpanan jika tidak diarsipkan dan dibersihkan secara berkala, serta mudah diverifikasi melalui file arsip `.tar.gz`, penghapusan log lama, dan catatan log otomasi[cite: 15, 18, 19].
 
 ## Kendala saat build/run
-- ...
+- **Line ending `CRLF` (`\r\n`) pada `provision.sh`**: File `provision.sh` yang diedit di Windows sempat memakai format `CRLF`, sehingga saat dieksekusi di container Linux muncul error `exec ./provision.sh: no such file or directory`. Masalah teratasi setelah mengubah *line ending* menjadi `LF` (`\n`), menyimpan file, lalu membangun ulang image dan menjalankan container `foodgo-qa`[cite: 14, 15, 16].
+- **Penyesuaian path `ENTRYPOINT`, pembuatan folder log, dan start daemon `cron`**: Memastikan `ENTRYPOINT ["./provision.sh"]` berjalan dari `WORKDIR /opt/provision`, membuat direktori `/opt/provision`, `/var/log/aplikasi`, `/var/log/aplikasi/archive`, dan `/var/log/automation` dengan `mkdir -p`, serta menjalankan `service cron start` agar job cron aktif[cite: 14, 15, 16, 17].
 
 ## Bukti otomasi berjalan
-- Ringkasan hasil (detail lengkap di folder bukti/): ...
+- Ringkasan hasil (detail lengkap di folder bukti/): Container `foodgo-qa` dibangun dari `ubuntu:22.04` dengan paket `cron`, `tar`, `gzip`, dan `procps`[cite: 14, 16]. Saat start pukul `19:08:05` (`2026-12-08`), `provision.sh` membuat log dummy (`app-current.log`, `app-20261201.log`, dan `system-20261201.log` dengan *timestamp* 10 menit lalu), menjalankan rotasi pertama (`-mmin +5`) sehingga log lama diarsipkan ke `/var/log/aplikasi/archive/log_archive_20261208_190805.tar.gz` dan dihapus dari `/var/log/aplikasi` (sementara `app-current.log` tetap tersisa), serta mencatat `SUCCESS` di `/var/log/automation/log-rotate.log`[cite: 15, 18, 19, 20, 21]. Pada eksekusi cron menit berikutnya pukul `19:09:01`, log mencatat `INFO: Tidak ada file log yang memenuhi kriteria rotasi.`[cite: 17, 20]. Bukti tersimpan di `bukti/` (`01-ps-aux-cron-active.png`, `02-crontab-config.png.png`, `03-archive-directory.png`, `04-log-rotation-output.png`, `execution.log`, dan `provision.log`)[cite: 16, 17, 18, 19, 20, 21].
+
+## Fungsi Tiap Bagian `provision.sh` & Eksperimen Hapus Baris
+- **`set -euo pipefail` dan fungsi `log()`**: Mengaktifkan mode ketat Bash (berhenti jika ada variabel belum terdefinisi, perintah gagal, atau *pipe* error) dan menulis log ber-timestamp ke `/opt/provision/provision.log` serta terminal[cite: 15, 21]. *Jika `set -euo pipefail` dihapus*: skrip tetap berjalan melewati perintah yang gagal sehingga error awal bisa tidak menghentikan eksekusi dan memicu kesalahan beruntun.
+- **Inisialisasi direktori & dummy log (`mkdir -p`, `touch -d "10 minutes ago"`)**: Menyiapkan `/var/log/aplikasi`, `/var/log/aplikasi/archive`, dan `/var/log/automation/log-rotate.log`, lalu membuat file log lama berumur 10 menit agar memenuhi kriteria `-mmin +5`[cite: 15, 18, 20]. *Jika `touch -d "10 minutes ago"` dihapus*: file dummy memiliki waktu modifikasi saat ini sehingga tidak memenuhi `-mmin +5` pada rotasi awal dan belum langsung terarsip.
+- **Pembuatan `/usr/local/bin/run-log-rotate.sh` & `chmod +x`**: Menulis skrip pencari log `*.log` berusia `> 5` menit (`find ... -mmin +5`), mengompresnya dengan `tar -czf` ke `ARCHIVE_DIR`, menghapus file sumber yang sudah diarsip, dan mencatat hasil ke `log-rotate.log`[cite: 15, 18, 20]. *Jika `chmod +x` dihapus*: menjalankan `/usr/local/bin/run-log-rotate.sh` secara langsung maupun lewat `cron` akan gagal karena izin eksekusi belum aktif.
+- **Konfigurasi `/etc/cron.d/log-rotate-cron` & `service cron start`**: Menjadwalkan `/usr/local/bin/run-log-rotate.sh` setiap menit (`* * * * *`) dengan output diarahkan ke `/var/log/automation/cron-runner.log 2>&1` serta menyalakan daemon `cron`[cite: 15, 17]. *Jika `service cron start` dihapus*: rotasi hanya berjalan sekali saat *provisioning* awal (`19:08:05`), sedangkan jadwal otomatis menit berikutnya (`19:09:01`) tidak akan tereksekusi oleh daemon cron[cite: 15, 20, 21].
+- **Eksekusi awal & `tail -f /dev/null`**: Menjalankan rotasi pertama kali lalu menjaga proses utama tetap hidup agar container tidak keluar setelah *provisioning* selesai[cite: 15, 16, 21]. *Jika `tail -f /dev/null` dihapus*: proses utama selesai begitu skrip berakhir sehingga container langsung berhenti (`Exited`).
 
 ## Log Penggunaan AI (Level 2)
 
 > Wajib diisi sesuai kebijakan Level 2 di [`../RUBRIK-UMUM.md`](../RUBRIK-UMUM.md). Tulis "Tidak memakai AI" pada baris pertama jika memang tidak dipakai. Hanya untuk brainstorming ide/outline — bukan untuk kode/analisis/teks akhir.
 
+
 | Tanggal | Tool AI | Prompt yang diberikan | Ringkasan saran/ide AI | Bagaimana diolah jadi tulisan/kode sendiri |
 |---|---|---|---|---|
-| ... | ... | ... | ... | ... |
+| 2026-12-08 | Gemini | Meminta bantuan memahami jobdesk Anggota 2, memperbaiki error `exec ./provision.sh: no such file or directory`, menamai file bukti, serta melengkapi analisis dan jurnal berdasarkan file yang dikirim | Menjelaskan alur Docker/QA, menunjukkan penyebab `CRLF` vs `LF` dan `service cron start`, menyarankan nama file di `bukti/`, serta menyusun draf analisis IaaS/Docker vs VM/biaya EC2 dan jurnal | Disesuaikan dengan struktur folder tugas, diverifikasi langsung lewat output `docker exec`, `execution.log`, dan `provision.log`, serta dirapikan redaksinya sesuai pemahaman kelompok |
