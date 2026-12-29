@@ -16,7 +16,7 @@ HTML_TEMPLATE = """
 <html lang="id">
 <head>
     <meta charset="UTF-8">
-    <title>{{ PaperX }} - PaaS Demo</title>
+    <title>{{ nama_kelompok }} - PaaS Demo</title>
     <style>
         body { font-family: Arial, sans-serif; max-width: 600px; margin: 50px auto; padding: 20px; background: #f4f4f9; }
         .card { background: white; padding: 25px; border-radius: 8px; box-shadow: 0 2px 5px rgba(0,0,0,0.1); }
@@ -27,7 +27,7 @@ HTML_TEMPLATE = """
 </head>
 <body>
     <div class="card">
-        <h1>{{ PaperX }}</h1>
+        <h1>{{ nama_kelompok }}</h1>
         <p><span class="badge">Status: Running (PaaS)</span></p>
         <p><strong>Waktu Server (UTC):</strong> {{ waktu_server }}</p>
         <p><strong>Anggota Kelompok:</strong></p>
@@ -56,7 +56,7 @@ def index():
 def health():
     return jsonify({
         "status": "healthy",
-        "service": "FoodGo PaaS Demo",
+        "service": "PaperX PaaS Demo",
         "timestamp": datetime.utcnow().isoformat() + "Z"
     }), 200
 
