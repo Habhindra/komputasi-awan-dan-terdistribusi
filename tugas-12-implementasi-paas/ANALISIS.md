@@ -1,30 +1,50 @@
-## Analisis
+## Anggota Kelompok
 
 | Nama | NIM | Kontribusi |
-|---|---|---|
-| Habhindra Dzaky Alghifary | 103072400095 | Infrastruktur & Script Engineer |
-| Rizqullah Izzul Ibad Gheaz | 103072400033 | Docker Specialist & QA |
-| Efran Gustine Yulianto | 103072400046 | Analyst |
+| ----- | ----- | ----- |
+| Habhindra Dzaky Alghifary | 103072400095 | Infrastruktur & PaaS Deployment |
+| Rizqullah Izzul Ibad Gheaz | 103072400033 | Application Developer & QA |
+| Efran Gustine Yulianto | 103072400046 | Analyst & Documentation |
 
-### 1. Mengapa Skenario Ini Termasuk IaaS (Bukan PaaS atau SaaS)
-Simulasi server Linux kustom berbasis `ubuntu:22.04` dengan skrip `provision.sh` (`provision_2.sh`), `cron`, `tar`, dan `gzip` termasuk dalam model **Infrastructure as a Service (IaaS)** karena penyedia infrastruktur hanya menyediakan lapisan komputasi dan lingkungan dasar (direpresentasikan oleh base image `ubuntu:22.04` dan *entrypoint* startup), sedangkan **tim pengelola bertanggung jawab penuh atas instalasi paket pendukung (`cron`, `tar`, `gzip`, `procps`), pembuatan direktori log/arsip, penulisan skrip rotasi (`/usr/local/bin/run-log-rotate.sh`), konfigurasi jadwal cron (`/etc/cron.d/log-rotate-cron`), serta pengoperasian daemon `cron`**[cite: 14, 15, 17].
+## Informasi Deployment
 
-Perbedaan tanggung jawab utama antarmodel layanan cloud:
-- **IaaS**: Tim mengelola OS/lingkungan runtime, utilitas sistem, penjadwalan tugas, dan skrip otomasi; penyedia infrastruktur menyediakan komputasi/virtualisasi dasar.
-- **PaaS**: Penyedia platform mengelola OS, runtime, dan penjadwalan/orkestrasi layanan; pengguna cukup mengunggah dan menjalankan aplikasi.
-- **SaaS**: Penyedia mengelola seluruh infrastruktur, runtime, dan aplikasi secara penuh; pengguna langsung memakai layanan yang tersedia.
+- **Platform PaaS:** PythonAnywhere (Free Beginner Account)
+- **URL Publik Aplikasi:** https://baduyut.pythonanywhere.com
+- **Endpoint Health Check:** https://baduyut.pythonanywhere.com/health
+- **Versi Runtime:** Python 3.12 (uWSGI 2.0.28)
 
-### 2. Perbedaan Docker Container vs. VM Sungguhan dan Batas Simulasi Docker
-Meskipun `Dockerfile` menggunakan base image penuh `ubuntu:22.04` dan `ENTRYPOINT ["./provision.sh"]` untuk meniru *user-data script* saat VM menyala[cite: 14], **Docker container bukan virtualisasi penuh**:
-- **Isolasi Kernel**: VM sungguhan (melalui hypervisor) menjalankan **kernel OS tamu sendiri** secara terisolasi penuh dari host. Sebaliknya, Docker container **berbagi kernel dengan OS host** dan mengisolasi proses, sistem berkas, dan ruang nama menggunakan fitur kernel Linux (*namespaces* dan *cgroups*).
-- **Overhead & Kecepatan**: Container tidak melakukan *boot* kernel terpisah sehingga lebih ringan dan cepat menyala dibanding VM penuh.
-- **Kecocokan Use Case**: Container cocok untuk tugas otomasi terjadwal (*cron*/*batch*), *worker*, layanan mikro, dan pengujian portabel. VM sungguhan lebih sesuai untuk kebutuhan isolasi keamanan ketat di level kernel, sistem operasi yang berbeda dari host, atau manajemen infrastruktur virtualisasi penuh.
+### Bukti Deployment
+- Konfigurasi Dashboard Web: `bukti/01-konfigurasi-pythonanywhere.png`
+- Konfigurasi WSGI: `bukti/02-file-wsgi.png`
+- Daftar File di `/home/baduyut`: `bukti/03-daftar-file.png`
+- Log Server uWSGI: `bukti/04-log-server.pdf`
+- Tampilan Aplikasi Aktif: `bukti/05-app-live.png`
+- Tampilan Endpoint `/health`: `bukti/06-endpoint-health.png`
 
-**Kapan simulasi Docker tidak cukup merepresentasikan IaaS asli**:
-Simulasi Docker tidak cukup ketika aplikasi atau kebijakan perusahaan membutuhkan **kernel Linux kustom** (modul/parameter kernel tersendiri), **sistem operasi tamu dengan jenis kernel berbeda dari host**, isolasi batas virtualisasi hypervisor yang ketat antar-*tenant*, atau fitur infrastruktur tingkat VM seperti *virtual network/VPC*, *block volume* terpisah, dan *snapshot* VM.
+## 1. Perbandingan Tanggung Jawab: PaaS vs. IaaS
 
-### 3. Estimasi Kasar VM Cloud (AWS EC2 `t2.micro`) dan Biaya di Luar Free Tier
-Untuk menjalankan skrip otomasi ringan seperti rotasi log terjadwal (`cron`, `tar`, `gzip`) pada skala kecil/pengujian, instance **AWS EC2 `t2.micro`** (1 vCPU, 1 GiB RAM) sudah mencukupi.
+Pada **Tugas 11 (IaaS)**, kami mengelola sendiri lingkungan Linux kustom (`ubuntu:22.04`), instalasi paket sistem (`cron`, `tar`, `gzip`), skrip otomasi, hingga konfigurasi layanan secara manual. Sebaliknya, pada **Tugas 12 (PaaS)** menggunakan **PythonAnywhere**, sebagian besar lapisan infrastruktur ditangani otomatis oleh penyedia platform.
 
-- **Batas Free Tier**: Pada skema *Free Tier* berbasis jam komputasi, AWS menyediakan kuota **750 jam/bulan** untuk instance `t2.micro` (cukup untuk 1 instance aktif penuh selama sebulan), ditambah kuota penyimpanan EBS tertentu sesuai ketentuan paket akun yang berlaku saat pendaftaran.
-- **Biaya di luar Free Tier**: Tarif *On-Demand* Linux `t2.micro` pada region `us-east-1` berada di kisaran **$0,0116 per jam** (sekitar **~$8,47/bulan** untuk ~730 jam pemakaian penuh, bervariasi tergantung region). Biaya aktual di luar batas gratis dapat bertambah jika ada pemakaian penyimpanan EBS tambahan, *snapshot*, transfer data keluar (*data transfer out*), atau pajak.
+| Komponen / Lapisan | IaaS (Tugas 11 - VM / Kontainer Kustom) | PaaS (Tugas 12 - PythonAnywhere) | Penanggung Jawab di PaaS |
+| --- | --- | --- | --- |
+| **Patching OS & Kernel** | Dikelola & diperbarui manual (`apt update/upgrade`) | Dikelola otomatis oleh platform (Linux Ubuntu 22.04) | Penyedia PaaS |
+| **Web Server / WSGI** | Konfigurasi manual web server / reverse proxy | Otomatis disediakan via **uWSGI 2.0.28** | Penyedia PaaS |
+| **Konfigurasi Port & Routing** | Buka port firewall & atur routing manual | Diarahkan otomatis via UNIX socket ke domain publik | Penyedia PaaS |
+| **TLS / HTTPS** | Pasang & perbarui sertifikat SSL manual | Sertifikat SSL/TLS otomatis aktif pada domain | Penyedia PaaS |
+| **Kode Aplikasi & WSGI** | Dikelola sendiri | Dikelola sendiri (`app.py`, file WSGI) | Developer (Kelompok) |
+| **Data & Konfigurasi Env** | Dikelola sendiri | Dikelola sendiri di direktori `/home/baduyut` | Developer (Kelompok) |
+
+Dengan model *Shared Responsibility* pada PaaS, fokus utama tim kami cukup pada **kode aplikasi (`app.py`) dan file WSGI**, sementara operasional sistem operasi, web server uWSGI, jaringan, hingga keamanan infrastruktur dasar sepenuhnya menjadi tanggung jawab penyedia platform.
+
+## 2. Mengapa Skenario Ini Termasuk PaaS (Bukan IaaS atau SaaS)
+
+Implementasi web *service* Flask menggunakan **PythonAnywhere** termasuk model **Platform as a Service (PaaS)** karena:
+- **PaaS:** Penyedia platform menyediakan *runtime* Python 3.12, server uWSGI, routing HTTPS, dan domain publik secara otomatis. Tim kami cukup mengunggah kode (`app.py`) dan mengatur *pointer* WSGI.
+- **Perbedaannya dengan IaaS:** Tim tidak perlu membuat atau mengonfigurasi VM, *operating system*, *firewall*, maupun *daemon* sistem secara manual.
+- **Perbedaannya dengan SaaS:** Tim masih membangun, memodifikasi, dan men-*deploy* kode aplikasi sendiri, bukan sekadar memakai aplikasi jadi yang disediakan vendor.
+
+## 3. Kasus Penggunaan Library Sistem Operasi Khusus
+
+Jika suatu aplikasi membutuhkan **library sistem operasi khusus**—seperti driver GPU/CUDA, modul kernel kustom, atau dependensi C tingkat rendah yang tidak tersedia pada *environment* standar PaaS—proses *build* dan *deployment* di PaaS biasanya akan gagal karena pengguna tidak memiliki hak akses `root` untuk menginstal paket OS secara bebas.
+
+Dalam kondisi tersebut, pendekatan **IaaS atau kontainer kustom (Tugas 11)** lebih tepat digunakan karena memberikan kontrol penuh atas sistem operasi, `Dockerfile`, dan dependensi tingkat sistem sehingga seluruh paket atau driver khusus dapat dipasang sesuai kebutuhan aplikasi.
